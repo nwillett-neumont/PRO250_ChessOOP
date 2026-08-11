@@ -52,7 +52,7 @@ public class Main extends JFrame implements MouseListener
 	private JPanel bdetails=new JPanel(new GridLayout(3,3));
 	private JPanel wcombopanel=new JPanel();
 	private JPanel bcombopanel=new JPanel();
-	private JPanel controlPanel,WhitePlayer,BlackPlayer,temp,displayTime,showPlayer,time;
+	private JPanel controlPanel,WhitePlayer,BlackPlayer, Modes, temp,displayTime,showPlayer,time;
 	private JSplitPane split;
 	private JLabel label,mov;
 	private static JLabel CHNC;
@@ -169,7 +169,25 @@ public class Main extends JFrame implements MouseListener
 		BlackPlayer=new JPanel();
 		BlackPlayer.setBorder(BorderFactory.createTitledBorder(null, "Black Player", TitledBorder.TOP,TitledBorder.CENTER, new Font("times new roman",Font.BOLD,18), Color.BLUE));
 	    BlackPlayer.setLayout(new BorderLayout());
-		
+
+		// Adding new UI Element for Mode selection
+		Modes = new JPanel();
+		Modes.setBorder(BorderFactory.createTitledBorder(null, "Mode Selection", TitledBorder.TOP,TitledBorder.CENTER, new Font("times new roman",Font.BOLD,18), Color.BLACK));
+		Modes.setLayout(new FlowLayout());
+
+		JRadioButton classicModeRadio = new JRadioButton("Classic");
+		JRadioButton chess960ModeRadio = new JRadioButton("Chess960");
+		classicModeRadio.setSelected(true);
+
+		ButtonGroup modeGroup = new ButtonGroup();
+
+		modeGroup.add(classicModeRadio);
+		modeGroup.add(chess960ModeRadio);
+
+		Modes.add(classicModeRadio);
+		Modes.add(chess960ModeRadio);
+
+
 	    JPanel whitestats=new JPanel(new GridLayout(3,3));
 		JPanel blackstats=new JPanel(new GridLayout(3,3));
 		wcombo=new JComboBox<String>(WNames);
@@ -204,6 +222,7 @@ public class Main extends JFrame implements MouseListener
 		BlackPlayer.add(blackstats,BorderLayout.WEST);
 		controlPanel.add(WhitePlayer);
 		controlPanel.add(BlackPlayer);
+		controlPanel.add(Modes);
 		
 		
 		//Defining all the Cells
