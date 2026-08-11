@@ -6,7 +6,13 @@ A simple GUI based chess game that implements basic OOP concepts in Java. The cl
 Running the Game
 ----------------
 
-This game can be played by simply executing binary in Executable Jar folder. The Executable bit of the Chess.jar needs to be set in order to execute the file. New players have to be created for the first time you run the program.
+~~This game can be played by simply executing binary in Executable Jar folder. The Executable bit of the Chess.jar needs to be set in order to execute the file. New players have to be created for the first time you run the program.~~
+
+From the chess-oop directory, run: 
+```
+mvn clean compile exec:java -D"exec.mainClass="site.evilskeleton.chess.Main""
+```
+This should build and run the application.
 
 Features
 --------
