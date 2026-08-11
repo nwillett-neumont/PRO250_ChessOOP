@@ -36,15 +36,9 @@ public class Main extends JFrame implements MouseListener
 	//Variable Declaration
 	private static final int Height=700;
 	private static final int Width=1110;
-	private static Rook wr01,wr02,br01,br02;
-	private static Knight wk01,wk02,bk01,bk02;
-	private static Bishop wb01,wb02,bb01,bb02;
-	private static Pawn wp[],bp[];
-	private static Queen wq,bq;
-	private static King wk,bk;
 	private Cell c,previous;
-	private int chance=0;
 	private Cell boardState[][];
+	private BoardController boardController;
 	private ArrayList<Cell> destinationlist = new ArrayList<Cell>();
 	private Player White=null,Black=null;
 	private JPanel board=new JPanel(new GridLayout(8,8));
@@ -70,36 +64,12 @@ public class Main extends JFrame implements MouseListener
 	private JScrollPane wscroll,bscroll;
 	private String[] WNames={},BNames={};
 	private JSlider timeSlider;
+	private JRadioButton classicModeRadio,chess960ModeRadio;
 	private BufferedImage image;
 	private Button start,wselect,bselect,WNewPlayer,BNewPlayer;
 	public static int timeRemaining=60;
 	public static void main(String[] args){
-	
-	//variable initialization
-	wr01=new Rook("WR01","/White_Rook.png",0);
-	wr02=new Rook("WR02","/White_Rook.png",0);
-	br01=new Rook("BR01","/Black_Rook.png",1);
-	br02=new Rook("BR02","/Black_Rook.png",1);
-	wk01=new Knight("WK01","/White_Knight.png",0);
-	wk02=new Knight("WK02","/White_Knight.png",0);
-	bk01=new Knight("BK01","/Black_Knight.png",1);
-	bk02=new Knight("BK02","/Black_Knight.png",1);
-	wb01=new Bishop("WB01","/White_Bishop.png",0);
-	wb02=new Bishop("WB02","/White_Bishop.png",0);
-	bb01=new Bishop("BB01","/Black_Bishop.png",1);
-	bb02=new Bishop("BB02","/Black_Bishop.png",1);
-	wq=new Queen("WQ","/White_Queen.png",0);
-	bq=new Queen("BQ","/Black_Queen.png",1);
-	wk=new King("WK","/White_King.png",0,7,3);
-	bk=new King("BK","/Black_King.png",1,0,3);
-	wp=new Pawn[8];
-	bp=new Pawn[8];
-	for(int i=0;i<8;i++)
-	{
-		wp[i]=new Pawn("WP0"+(i+1),"/White_Pawn.png",0);
-		bp[i]=new Pawn("BP0"+(i+1),"/Black_Pawn.png",1);
-	}
-	
+
 	//Setting up the board
 	Mainboard = new Main();
 	Mainboard.setVisible(true);	
@@ -149,9 +119,7 @@ public class Main extends JFrame implements MouseListener
 	    WNames=Wnames.toArray(WNames);	
 		BNames=Bnames.toArray(BNames);
 		
-		Cell cell;
 		board.setBorder(BorderFactory.createLoweredBevelBorder());
-		Piece P;
 		content=getContentPane();
 		setSize(Width,Height);
 		setTitle("Chess");
@@ -175,8 +143,8 @@ public class Main extends JFrame implements MouseListener
 		Modes.setBorder(BorderFactory.createTitledBorder(null, "Mode Selection", TitledBorder.TOP,TitledBorder.CENTER, new Font("times new roman",Font.BOLD,18), Color.BLACK));
 		Modes.setLayout(new FlowLayout());
 
-		JRadioButton classicModeRadio = new JRadioButton("Classic");
-		JRadioButton chess960ModeRadio = new JRadioButton("Chess960");
+		classicModeRadio = new JRadioButton("Classic");
+		chess960ModeRadio = new JRadioButton("Chess960");
 		classicModeRadio.setSelected(true);
 
 		ButtonGroup modeGroup = new ButtonGroup();
@@ -186,7 +154,6 @@ public class Main extends JFrame implements MouseListener
 
 		Modes.add(classicModeRadio);
 		Modes.add(chess960ModeRadio);
-
 
 	    JPanel whitestats=new JPanel(new GridLayout(3,3));
 		JPanel blackstats=new JPanel(new GridLayout(3,3));
@@ -225,54 +192,9 @@ public class Main extends JFrame implements MouseListener
 		controlPanel.add(Modes);
 		
 		
-		//Defining all the Cells
-		boardState=new Cell[8][8];
-		for(int i=0;i<8;i++)
-			for(int j=0;j<8;j++)
-			{	
-				P=null;
-				if(i==0&&j==0)
-					P=br01;
-				else if(i==0&&j==7)
-					P=br02;
-				else if(i==7&&j==0)
-					P=wr01;
-				else if(i==7&&j==7)
-					P=wr02;
-				else if(i==0&&j==1)
-					P=bk01;
-				else if (i==0&&j==6)
-					P=bk02;
-				else if(i==7&&j==1)
-					P=wk01;
-				else if (i==7&&j==6)
-					P=wk02;
-				else if(i==0&&j==2)
-					P=bb01;
-				else if (i==0&&j==5)
-					P=bb02;
-				else if(i==7&&j==2)
-					P=wb01;
-				else if(i==7&&j==5)
-					P=wb02;
-				else if(i==0&&j==3)
-					P=bk;
-				else if(i==0&&j==4)
-					P=bq;
-				else if(i==7&&j==3)
-					P=wk;
-				else if(i==7&&j==4)
-					P=wq;
-				else if(i==1)
-				P=bp[j];
-				else if(i==6)
-					P=wp[j];
-				cell=new Cell(i,j,P);
-				cell.addMouseListener(this);
-				board.add(cell);
-				boardState[i][j]=cell;
-			}
-		showPlayer=new JPanel(new FlowLayout());  
+		//The Cells are not defined here on purpose. The board is built in createBoard() when the
+		//game is started, so that whichever Mode is selected at that point is the one that is used.
+		showPlayer=new JPanel(new FlowLayout());
 		showPlayer.add(timeSlider);
 		JLabel setTime=new JLabel("Set Timer(in mins):"); 
 		start=new Button("Start");
@@ -316,13 +238,30 @@ public class Main extends JFrame implements MouseListener
 		setDefaultCloseOperation(EXIT_ON_CLOSE);
     }
 	
+	//A function to build the board for whichever Mode is currently selected and fill the board panel
+	//with the Cells the BoardController created. Called when the game is started.
+	private void createBoard()
+	{
+		Mode selectedMode = classicModeRadio.isSelected() ? Mode.CLASSIC : Mode.CHESS_960;
+		boardController = new BoardController(selectedMode);
+		boardState = boardController.getBoardState();
+		board.removeAll();
+		for(int i=0;i<8;i++)
+			for(int j=0;j<8;j++)
+			{
+				Cell cell=boardState[i][j];
+				cell.addMouseListener(this);
+				board.add(cell);
+			}
+	}
+
 	// A function to change the chance from White Player to Black Player or vice verse
 	// It is made public because it is to be accessed in the Time Class
 	public void changechance()
 	{
-		if (boardState[getKing(chance).getx()][getKing(chance).gety()].ischeck())
+		if (boardState[getKing(boardController.getChance()).getx()][getKing(boardController.getChance()).gety()].ischeck())
 		{
-			chance^=1;
+			boardController.toggleChance();
 			gameend();
 		}
 		if(destinationlist.isEmpty()==false)
@@ -330,7 +269,7 @@ public class Main extends JFrame implements MouseListener
 		if(previous!=null)
 			previous.deselect();
 		previous=null;
-		chance^=1;
+		boardController.toggleChance();
 		if(!end && timer!=null)
 		{
 			timer.reset();
@@ -348,10 +287,7 @@ public class Main extends JFrame implements MouseListener
 	//A function to retrieve the Black King or White King
 	private King getKing(int color)
 	{
-		if (color==0)
-			return wk;
-		else
-			return bk;
+		return boardController.getKing(color);
 	}
 	
 	//A function to clean the highlights of possible destination cells
@@ -389,7 +325,7 @@ public class Main extends JFrame implements MouseListener
 			((King)(newboardstate[tocell.x][tocell.y].getpiece())).sety(tocell.y);
 		}
 		newboardstate[fromcell.x][fromcell.y].removePiece();
-		if (((King)(newboardstate[getKing(chance).getx()][getKing(chance).gety()].getpiece())).isindanger(newboardstate)==true)
+		if (((King)(newboardstate[getKing(boardController.getChance()).getx()][getKing(boardController.getChance()).gety()].getpiece())).isindanger(newboardstate)==true)
 			return true;
 		else
 			return false;
@@ -412,8 +348,8 @@ public class Main extends JFrame implements MouseListener
     		if(newboardstate[tempc.x][tempc.y].getpiece()!=null)
     			newboardstate[tempc.x][tempc.y].removePiece();
     		newboardstate[tempc.x][tempc.y].setPiece(newboardstate[fromcell.x][fromcell.y].getpiece());
-    		x=getKing(chance).getx();
-    		y=getKing(chance).gety();
+    		x=getKing(boardController.getChance()).getx();
+    		y=getKing(boardController.getChance()).gety();
     		if(newboardstate[fromcell.x][fromcell.y].getpiece() instanceof King)
     		{
     			((King)(newboardstate[tempc.x][tempc.y].getpiece())).setx(tempc.x);
@@ -490,7 +426,7 @@ public class Main extends JFrame implements MouseListener
     	timer.countdownTimer.stop();
     	if(previous!=null)
     		previous.removePiece();
-    	if(chance==0)
+    	if(boardController.getChance()==0)
 		{	White.updateGamesWon();
 			White.Update_Player();
 			winner=White.name();
@@ -536,7 +472,7 @@ public class Main extends JFrame implements MouseListener
 		{
 			if(c.getpiece()!=null)
 			{
-				if(c.getpiece().getcolor()!=chance)
+				if(c.getpiece().getcolor()!=boardController.getChance())
 					return;
 				c.select();
 				previous=c;
@@ -546,7 +482,7 @@ public class Main extends JFrame implements MouseListener
 					destinationlist=filterdestination(destinationlist,c);
 				else
 				{
-					if(boardState[getKing(chance).getx()][getKing(chance).gety()].ischeck())
+					if(boardState[getKing(boardController.getChance()).getx()][getKing(boardController.getChance()).gety()].ischeck())
 						destinationlist = new ArrayList<Cell>(filterdestination(destinationlist,c));
 					else if(destinationlist.isEmpty()==false && willkingbeindanger(c,destinationlist.get(0)))
 						destinationlist.clear();
@@ -573,10 +509,10 @@ public class Main extends JFrame implements MouseListener
 					if (previous.ischeck())
 						previous.removecheck();
 					previous.removePiece();
-					if(getKing(chance^1).isindanger(boardState))
+					if(getKing(boardController.getChance()^1).isindanger(boardState))
 					{
-						boardState[getKing(chance^1).getx()][getKing(chance^1).gety()].setcheck();
-						if (checkmate(getKing(chance^1).getcolor()))
+						boardState[getKing(boardController.getChance()^1).getx()][getKing(boardController.getChance()^1).gety()].setcheck();
+						if (checkmate(getKing(boardController.getChance()^1).getcolor()))
 						{
 							previous.deselect();
 							if(previous.getpiece()!=null)
@@ -584,8 +520,8 @@ public class Main extends JFrame implements MouseListener
 							gameend();
 						}
 					}
-					if(getKing(chance).isindanger(boardState)==false)
-						boardState[getKing(chance).getx()][getKing(chance).gety()].removecheck();
+					if(getKing(boardController.getChance()).isindanger(boardState)==false)
+						boardState[getKing(boardController.getChance()).getx()][getKing(boardController.getChance()).gety()].removecheck();
 					if(c.getpiece() instanceof King)
 					{
 						((King)c.getpiece()).setx(c.x);
@@ -618,7 +554,7 @@ public class Main extends JFrame implements MouseListener
 					destinationlist=filterdestination(destinationlist,c);
 				else
 				{
-					if(boardState[getKing(chance).getx()][getKing(chance).gety()].ischeck())
+					if(boardState[getKing(boardController.getChance()).getx()][getKing(boardController.getChance()).gety()].ischeck())
 						destinationlist = new ArrayList<Cell>(filterdestination(destinationlist,c));
 					else if(destinationlist.isEmpty()==false && willkingbeindanger(c,destinationlist.get(0)))
 						destinationlist.clear();
@@ -671,6 +607,12 @@ public class Main extends JFrame implements MouseListener
 		BNewPlayer.disable();
 		wselect.disable();
 		bselect.disable();
+		//Lock in the Mode: build the board from the current selection, then hide the selector
+		//so it cannot be changed after the board has been created.
+		createBoard();
+		Modes.setVisible(false);
+		controlPanel.revalidate();
+		controlPanel.repaint();
 		split.remove(temp);
 		split.add(board);
 		showPlayer.remove(timeSlider);

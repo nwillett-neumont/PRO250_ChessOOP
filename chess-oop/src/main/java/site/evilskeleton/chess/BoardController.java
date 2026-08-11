@@ -45,6 +45,11 @@ public class BoardController {
         return chance;
     }
 
+    //Flips whose turn it is (0 = White, 1 = Black)
+    public void toggleChance() {
+        chance ^= 1;
+    }
+
     //Returns the King belonging to the given color (0 = White, 1 = Black)
     public King getKing(int color) {
         if (color == 0)
