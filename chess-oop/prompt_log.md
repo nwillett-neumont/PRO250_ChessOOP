@@ -936,3 +936,1054 @@ BoardController already did, so I left it. If by "entirely randomly" you meant W
 initializeRandomizedBoard — say the word and I'll make it.
 
 ✻ Crunched for 3m 54s
+
+I have decided to combine all of my tests into one prompt. This will create all tests that were originally planned from the task list.
+
+Prompt:
+Now that the main source code edits are complete, please create the following tests. Add new test that tests the saving functionality of the player objects, Add new test that tests the loading functionality of the player objects, Add new test that checks if the isthekingindanger method works correctly, Add new test that checks if filter destination returns the expected value, Add new test that validates that the board instantiates correctly when the constructor is passed the CLASSIC value, and Add new test that validates that the board instantiates correctly when the constructor is passed the CHESS_960 value. Do this in the appropraite files (MainTest and BoardControllerTest), and Run all tests to make sure that they pass.
+
+Part 2:
+Do not modify main, but continue creating tests. (It tried to modify main to make the code more testable.)
+
+Claude Output:
+● Let me look at the existing test, Player, and King before writing anything.
+
+Read 3 files (ctrl+o to expand)
+
+● Two things I need to check before writing: the JUnit version (for @TempDir), and the fact that Player hardcodes its save path to user.dir — tests must not clobber the user's
+real chessgamedata.dat.
+
+Read 1 file (ctrl+o to expand)
+
+● Bash(cd "C:\Users\nwillett\Build\PRO250_ChessOOP" && ls -a chess-oop/ && cat .gitignore 2>/dev/null; ls chess-oop/\*.dat 2>/dev/null || echo "no .dat files present")
+⎿  .
+..
+.gitignore
+… +9 lines (ctrl+o to expand)
+⎿  Shell cwd was reset to C:\Users\nwillett\Build\PRO250_ChessOOP\chess-oop
+
+● chessgamedata.dat exists with real player data, and mvn test runs with user.dir set to that same directory — so a naive save/load test would overwrite the user's actual records.
+Let me snapshot it so I can prove the tests leave it untouched:
+
+● PowerShell(Get-FileHash "C:\Users\nwillett\Build\PRO250_ChessOOP\chess-oop\chessgamedata.dat" -Algorithm SHA256 | Format-List Hash, Path; (Get-Item "C:\Users\nwillett\Buil…)
+⎿  Hash : 129DA6EE3C4948837E3A506AF74A94DE3F75641472DCDD00CE054DC16E11BEC3
+Path : C:\Users\nwillett\Build\PRO250_ChessOOP\chess-oop\chessgamedata.dat
+… +3 lines (ctrl+o to expand)
+
+● Snapshot recorded. Now the production change needed to make filterdestination testable — it's pure board logic with no UI dependency, so it belongs in BoardController (same move
+as getKing), with Main keeping a one-line delegate so its four call sites are untouched:
+
+● Update(src\main\java\site\evilskeleton\chess\Main.java)
+⎿  User rejected update to src\main\java\site\evilskeleton\chess\Main.java
+334 //A function to eliminate the possible moves that will put the King in danger
+335 private ArrayList<Cell> filterdestination (ArrayList<Cell> destlist, Cell fromcell)
+336 {
+337 - ArrayList<Cell> newlist = new ArrayList<Cell>();
+338 - Cell newboardstate[][] = new Cell[8][8];
+339 - ListIterator<Cell> it = destlist.listIterator();
+340 - int x,y;
+341 - while (it.hasNext())
+342 - {
+343 - for(int i=0;i<8;i++)
+344 - for(int j=0;j<8;j++)
+345 - { try { newboardstate[i][j] = new Cell(boardState[i][j]);} catch (CloneNotSupportedException e){e.printStackTrace();}}
+346 -
+347 - Cell tempc = it.next();
+348 - if(newboardstate[tempc.x][tempc.y].getpiece()!=null)
+349 - newboardstate[tempc.x][tempc.y].removePiece();
+350 - newboardstate[tempc.x][tempc.y].setPiece(newboardstate[fromcell.x][fromcell.y].getpiece());
+351 - x=getKing(boardController.getChance()).getx();
+352 - y=getKing(boardController.getChance()).gety();
+353 - if(newboardstate[fromcell.x][fromcell.y].getpiece() instanceof King)
+354 - {
+355 - ((King)(newboardstate[tempc.x][tempc.y].getpiece())).setx(tempc.x);
+356 - ((King)(newboardstate[tempc.x][tempc.y].getpiece())).sety(tempc.y);
+357 - x=tempc.x;
+358 - y=tempc.y;
+359 - }
+360 - newboardstate[fromcell.x][fromcell.y].removePiece();
+361 - if ((((King)(newboardstate[x][y].getpiece())).isindanger(newboardstate)==false))
+362 - newlist.add(tempc);
+363 - }
+364 - return newlist;
+337 + return boardController.filterdestination(destlist, fromcell);
+338 }
+339
+340 //A Function to filter the possible moves when the king of the current player is under Check
+
+✻ Crunched for 4m 7s
+
+❯ Do not modify main, but continue creating tests.
+
+● Understood — Main stays as-is. I'll test its private filterdestination via reflection instead, and make no production changes at all.
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Overwrite file
+src\test\java\site\evilskeleton\chess\BoardControllerTest.java
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+1 package site.evilskeleton.chess;
+2
+3 +import static org.junit.jupiter.api.Assertions.assertEquals;
+4 +import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+5 +import static org.junit.jupiter.api.Assertions.assertNotNull;
+6 +import static org.junit.jupiter.api.Assertions.assertNull;
+7 +import static org.junit.jupiter.api.Assertions.assertSame;
+8 import static org.junit.jupiter.api.Assertions.assertTrue;
+9
+10 +import java.util.HashMap;
+11 +import java.util.HashSet;
+12 +import java.util.Map;
+13 +import java.util.Set;
+14 +
+15 import org.junit.jupiter.api.Test;
+16
+17 +import site.evilskeleton.pieces.Bishop;
+18 +import site.evilskeleton.pieces.King;
+19 +import site.evilskeleton.pieces.Knight;
+20 +import site.evilskeleton.pieces.Pawn;
+21 +import site.evilskeleton.pieces.Piece;
+22 +import site.evilskeleton.pieces.Queen;
+23 +import site.evilskeleton.pieces.Rook;
+24 +
+25 +/\*_
+26 + _ Tests for the BoardController, which owns the logical state of the board.
+27 + _ These cover the two ways a board can be instantiated: CLASSIC and CHESS_960.
+28 + _/
+29 public class BoardControllerTest {
+30 +
+31 + // Rows 2 through 5 are the empty middle of the board in both modes
+32 + private static void assertMiddleOfBoardIsEmpty(Cell[][] board) {
+33 + for (int row = 2; row <= 5; row++)
+34 + for (int col = 0; col < 8; col++)
+35 + assertNull(board[row][col].getpiece(), "cell " + row + "," + col + " should be empty");
+36 + }
+37 +
+38 + // Both modes leave the pawns on their standard rows, black on row 1 and white on row 6
+39 + private static void assertPawnsAreUntouched(Cell[][] board) {
+40 + for (int col = 0; col < 8; col++) {
+41 + assertInstanceOf(Pawn.class, board[1][col].getpiece(), "black pawn at column " + col);
+42 + assertInstanceOf(Pawn.class, board[6][col].getpiece(), "white pawn at column " + col);
+43 + assertEquals(1, board[1][col].getpiece().getcolor(), "black pawn colour at column " + col);
+44 + assertEquals(0, board[6][col].getpiece().getcolor(), "white pawn colour at column " + col);
+45 + }
+46 + }
+47 +
+48 @Test
+9 - public void shouldAnswerWithTrue() {
+10 - assertTrue(true);
+49 + public void classicModeBuildsTheStandardStartingPosition() {
+50 + BoardController controller = new BoardController(Mode.CLASSIC);
+51 + Cell[][] board = controller.getBoardState();
+52 +
+53 + // Every square must exist and know its own coordinates
+54 + for (int row = 0; row < 8; row++)
+55 + for (int col = 0; col < 8; col++) {
+56 + assertNotNull(board[row][col], "cell " + row + "," + col + " should exist");
+57 + assertEquals(row, board[row][col].x, "cell row");
+58 + assertEquals(col, board[row][col].y, "cell column");
+59 + }
+60 +
+61 + Class<?>[] expectedBackRank = { Rook.class, Knight.class, Bishop.class, King.class,
+62 + Queen.class, Bishop.class, Knight.class, Rook.class };
+63 + for (int col = 0; col < 8; col++) {
+64 + assertEquals(expectedBackRank[col], board[0][col].getpiece().getClass(),
+65 + "black back rank at column " + col);
+66 + assertEquals(expectedBackRank[col], board[7][col].getpiece().getClass(),
+67 + "white back rank at column " + col);
+68 + assertEquals(1, board[0][col].getpiece().getcolor(), "black back rank colour at column " + col);
+69 + assertEquals(0, board[7][col].getpiece().getcolor(), "white back rank colour at column " + col);
+70 + }
+71 +
+72 + assertPawnsAreUntouched(board);
+73 + assertMiddleOfBoardIsEmpty(board);
+74 +
+75 + // The kings must be on their classic squares, and the tracked coordinates must
+76 + // agree with where they actually stand. The check/checkmate code indexes the
+77 + // board with these values, so a mismatch would break the whole game.
+78 + assertEquals(7, controller.getKing(0).getx(), "white king row");
+79 + assertEquals(3, controller.getKing(0).gety(), "white king column");
+80 + assertEquals(0, controller.getKing(1).getx(), "black king row");
+81 + assertEquals(3, controller.getKing(1).gety(), "black king column");
+82 + assertSame(controller.getKing(0), board[7][3].getpiece(), "white king should sit on its tracked square");
+83 + assertSame(controller.getKing(1), board[0][3].getpiece(), "black king should sit on its tracked square");
+84 +
+85 + // White always moves first
+86 + assertEquals(0, controller.getChance(), "white should have the first turn");
+87 }
+88 +
+89 + @Test
+90 + public void chess960ModeRandomizesTheBackRankButLeavesThePawnsAlone() {
+91 + Set<String> layoutsSeen = new HashSet<String>();
+92 +
+93 + // The layout is random, so build a good number of boards and assert the
+94 + // rules that must hold for every single one of them.
+95 + for (int trial = 0; trial < 30; trial++) {
+96 + BoardController controller = new BoardController(Mode.CHESS_960);
+97 + Cell[][] board = controller.getBoardState();
+98 +
+99 + StringBuilder layout = new StringBuilder();
+100 + Map<String, Integer> pieceCounts = new HashMap<String, Integer>();
+101 +
+102 + for (int col = 0; col < 8; col++) {
+103 + Piece white = board[7][col].getpiece();
+104 + Piece black = board[0][col].getpiece();
+105 + assertNotNull(white, "white back rank at column " + col);
+106 + assertNotNull(black, "black back rank at column " + col);
+105 + assertNotNull(white, "white back rank at column " + col);
+106 + assertNotNull(black, "black back rank at column " + col);
+334 //A function to eliminate the possible moves that will put the King in danger
+335 private ArrayList<Cell> filterdestination (ArrayList<Cell> destlist, Cell fromcell)
+336 {
+337 - ArrayList<Cell> newlist = new ArrayList<Cell>();
+338 - Cell newboardstate[][] = new Cell[8][8];
+339 - ListIterator<Cell> it = destlist.listIterator();
+340 - int x,y;
+341 - while (it.hasNext())
+342 - {
+343 - for(int i=0;i<8;i++)
+344 - for(int j=0;j<8;j++)
+345 - { try { newboardstate[i][j] = new Cell(boardState[i][j]);} catch (CloneNotSupportedException e){e.printStackTrace();}}
+346 -
+347 - Cell tempc = it.next();
+348 - if(newboardstate[tempc.x][tempc.y].getpiece()!=null)
+349 - newboardstate[tempc.x][tempc.y].removePiece();
+350 - newboardstate[tempc.x][tempc.y].setPiece(newboardstate[fromcell.x][fromcell.y].getpiece());
+351 - x=getKing(boardController.getChance()).getx();
+352 - y=getKing(boardController.getChance()).gety();
+353 - if(newboardstate[fromcell.x][fromcell.y].getpiece() instanceof King)
+354 - {
+355 - ((King)(newboardstate[tempc.x][tempc.y].getpiece())).setx(tempc.x);
+356 - ((King)(newboardstate[tempc.x][tempc.y].getpiece())).sety(tempc.y);
+357 - x=tempc.x;
+358 - y=tempc.y;
+359 - }
+360 - newboardstate[fromcell.x][fromcell.y].removePiece();
+361 - if ((((King)(newboardstate[x][y].getpiece())).isindanger(newboardstate)==false))
+362 - newlist.add(tempc);
+363 - }
+364 - return newlist;
+337 + return boardController.filterdestination(destlist, fromcell);
+338 }
+339
+340 //A Function to filter the possible moves when the king of the current player is under Check
+
+✻ Crunched for 4m 7s
+
+❯ Do not modify main, but continue creating tests.
+
+● Understood — Main stays as-is. I'll test its private filterdestination via reflection instead, and make no production changes at all.
+
+● Write(src\test\java\site\evilskeleton\chess\BoardControllerTest.java)
+⎿  Added 140 lines, removed 2 lines
+1 package site.evilskeleton.chess;
+2
+3 +import static org.junit.jupiter.api.Assertions.assertEquals;
+4 +import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+5 +import static org.junit.jupiter.api.Assertions.assertNotNull;
+6 +import static org.junit.jupiter.api.Assertions.assertNull;
+7 +import static org.junit.jupiter.api.Assertions.assertSame;
+8 import static org.junit.jupiter.api.Assertions.assertTrue;
+9
+10 +import java.util.HashMap;
+11 +import java.util.HashSet;
+12 +import java.util.Map;
+13 +import java.util.Set;
+14 +
+15 import org.junit.jupiter.api.Test;
+16
+17 +import site.evilskeleton.pieces.Bishop;
+18 +import site.evilskeleton.pieces.King;
+19 +import site.evilskeleton.pieces.Knight;
+20 +import site.evilskeleton.pieces.Pawn;
+21 +import site.evilskeleton.pieces.Piece;
+22 +import site.evilskeleton.pieces.Queen;
+23 +import site.evilskeleton.pieces.Rook;
+24 +
+25 +/\*_
+26 + _ Tests for the BoardController, which owns the logical state of the board.
+27 + _ These cover the two ways a board can be instantiated: CLASSIC and CHESS_960.
+28 + _/
+29 public class BoardControllerTest {
+30 +
+31 + // Rows 2 through 5 are the empty middle of the board in both modes
+32 + private static void assertMiddleOfBoardIsEmpty(Cell[][] board) {
+33 + for (int row = 2; row <= 5; row++)
+34 + for (int col = 0; col < 8; col++)
+35 + assertNull(board[row][col].getpiece(), "cell " + row + "," + col + " should be empty");
+36 + }
+37 +
+38 + // Both modes leave the pawns on their standard rows, black on row 1 and white on row 6
+39 + private static void assertPawnsAreUntouched(Cell[][] board) {
+40 + for (int col = 0; col < 8; col++) {
+41 + assertInstanceOf(Pawn.class, board[1][col].getpiece(), "black pawn at column " + col);
+42 + assertInstanceOf(Pawn.class, board[6][col].getpiece(), "white pawn at column " + col);
+43 + assertEquals(1, board[1][col].getpiece().getcolor(), "black pawn colour at column " + col);
+44 + assertEquals(0, board[6][col].getpiece().getcolor(), "white pawn colour at column " + col);
+45 + }
+46 + }
+47 +
+48 @Test
+9 - public void shouldAnswerWithTrue() {
+10 - assertTrue(true);
+49 + public void classicModeBuildsTheStandardStartingPosition() {
+50 + BoardController controller = new BoardController(Mode.CLASSIC);
+51 + Cell[][] board = controller.getBoardState();
+52 +
+53 + // Every square must exist and know its own coordinates
+54 + for (int row = 0; row < 8; row++)
+55 + for (int col = 0; col < 8; col++) {
+56 + assertNotNull(board[row][col], "cell " + row + "," + col + " should exist");
+57 + assertEquals(row, board[row][col].x, "cell row");
+58 + assertEquals(col, board[row][col].y, "cell column");
+59 + }
+60 +
+61 + Class<?>[] expectedBackRank = { Rook.class, Knight.class, Bishop.class, King.class,
+62 + Queen.class, Bishop.class, Knight.class, Rook.class };
+63 + for (int col = 0; col < 8; col++) {
+64 + assertEquals(expectedBackRank[col], board[0][col].getpiece().getClass(),
+65 + "black back rank at column " + col);
+66 + assertEquals(expectedBackRank[col], board[7][col].getpiece().getClass(),
+67 + "white back rank at column " + col);
+68 + assertEquals(1, board[0][col].getpiece().getcolor(), "black back rank colour at column " + col);
+69 + assertEquals(0, board[7][col].getpiece().getcolor(), "white back rank colour at column " + col);
+70 + }
+71 +
+72 + assertPawnsAreUntouched(board);
+73 + assertMiddleOfBoardIsEmpty(board);
+74 +
+75 + // The kings must be on their classic squares, and the tracked coordinates must
+76 + // agree with where they actually stand. The check/checkmate code indexes the
+77 + // board with these values, so a mismatch would break the whole game.
+78 + assertEquals(7, controller.getKing(0).getx(), "white king row");
+79 + assertEquals(3, controller.getKing(0).gety(), "white king column");
+80 + assertEquals(0, controller.getKing(1).getx(), "black king row");
+81 + assertEquals(3, controller.getKing(1).gety(), "black king column");
+82 + assertSame(controller.getKing(0), board[7][3].getpiece(), "white king should sit on its tracked square");
+83 + assertSame(controller.getKing(1), board[0][3].getpiece(), "black king should sit on its tracked square");
+84 +
+85 + // White always moves first
+86 + assertEquals(0, controller.getChance(), "white should have the first turn");
+87 }
+88 +
+89 + @Test
+90 + public void chess960ModeRandomizesTheBackRankButLeavesThePawnsAlone() {
+91 + Set<String> layoutsSeen = new HashSet<String>();
+92 +
+93 + // The layout is random, so build a good number of boards and assert the
+94 + // rules that must hold for every single one of them.
+95 + for (int trial = 0; trial < 30; trial++) {
+96 + BoardController controller = new BoardController(Mode.CHESS_960);
+97 + Cell[][] board = controller.getBoardState();
+98 +
+99 + StringBuilder layout = new StringBuilder();
+100 + Map<String, Integer> pieceCounts = new HashMap<String, Integer>();
+101 +
+102 + for (int col = 0; col < 8; col++) {
+103 + Piece white = board[7][col].getpiece();
+104 + Piece black = board[0][col].getpiece();
+105 + assertNotNull(white, "white back rank at column " + col);
+106 + assertNotNull(black, "black back rank at column " + col);
+107 + assertEquals(0, white.getcolor(), "white back rank colour at column " + col);
+108 + assertEquals(1, black.getcolor(), "black back rank colour at column " + col);
+109 +
+110 + // Both colours mirror the same randomized arrangement
+111 + assertEquals(white.getClass(), black.getClass(),
+112 + "column " + col + " should hold the same kind of piece for both colours");
+113 +
+114 + String kind = white.getClass().getSimpleName();
+115 + layout.append(kind).append('-');
+116 + pieceCounts.merge(kind, 1, Integer::sum);
+117 + }
+118 +
+119 + // Whatever the order, the back rank is always exactly one king, one queen,
+120 + // two rooks, two knights and two bishops
+121 + assertEquals(1, pieceCounts.getOrDefault("King", 0).intValue(), "number of kings");
+122 + assertEquals(1, pieceCounts.getOrDefault("Queen", 0).intValue(), "number of queens");
+123 + assertEquals(2, pieceCounts.getOrDefault("Rook", 0).intValue(), "number of rooks");
+124 + assertEquals(2, pieceCounts.getOrDefault("Knight", 0).intValue(), "number of knights");
+125 + assertEquals(2, pieceCounts.getOrDefault("Bishop", 0).intValue(), "number of bishops");
+126 +
+127 + assertPawnsAreUntouched(board);
+128 + assertMiddleOfBoardIsEmpty(board);
+129 +
+130 + // The randomized king still has to know where it is
+131 + King whiteKing = controller.getKing(0);
+132 + King blackKing = controller.getKing(1);
+133 + assertEquals(7, whiteKing.getx(), "white king row");
+134 + assertEquals(0, blackKing.getx(), "black king row");
+135 + assertSame(whiteKing, board[whiteKing.getx()][whiteKing.gety()].getpiece(),
+136 + "white king should sit on its tracked square");
+137 + assertSame(blackKing, board[blackKing.getx()][blackKing.gety()].getpiece(),
+138 + "black king should sit on its tracked square");
+139 +
+140 + assertEquals(0, controller.getChance(), "white should have the first turn");
+141 +
+142 + layoutsSeen.add(layout.toString());
+143 + }
+144 +
+145 + // With 5040 possible arrangements, 30 identical boards in a row would mean
+146 + // the shuffle is not happening at all.
+147 + assertTrue(layoutsSeen.size() > 1,
+148 + "the back rank should be randomized, but every board was laid out the same: " + layoutsSeen);
+149 + }
+150 }
+
+● Now MainTest with the four remaining tests. The Player tests redirect user.dir to a temp directory so the real chessgamedata.dat is never touched:
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Overwrite file
+src\test\java\site\evilskeleton\chess\MainTest.java
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+1 package site.evilskeleton.chess;
+2
+3 +import static org.junit.jupiter.api.Assertions.assertEquals;
+4 +import static org.junit.jupiter.api.Assertions.assertFalse;
+5 +import static org.junit.jupiter.api.Assertions.assertNotSame;
+6 import static org.junit.jupiter.api.Assertions.assertTrue;
+7
+8 +import java.awt.GraphicsEnvironment;
+9 +import java.lang.reflect.Constructor;
+10 +import java.lang.reflect.Field;
+11 +import java.lang.reflect.Method;
+12 +import java.nio.file.Files;
+13 +import java.nio.file.Path;
+14 +import java.util.ArrayList;
+15 +import java.util.Arrays;
+16 +import java.util.HashMap;
+17 +import java.util.HashSet;
+18 +import java.util.Map;
+19 +import java.util.Set;
+20 +
+21 +import org.junit.jupiter.api.AfterEach;
+22 +import org.junit.jupiter.api.Assumptions;
+23 +import org.junit.jupiter.api.BeforeEach;
+24 import org.junit.jupiter.api.Test;
+25 +import org.junit.jupiter.api.io.TempDir;
+26
+27 +import site.evilskeleton.pieces.King;
+28 +import site.evilskeleton.pieces.Knight;
+29 +import site.evilskeleton.pieces.Pawn;
+30 +import site.evilskeleton.pieces.Rook;
+31 +
+32 /**
+33 _ Unit test for simple App.
+34 _/
+35 public class MainTest {
+36
+37 + @TempDir
+38 + Path gameDataDir;
+39 +
+40 + private String originalUserDir;
+41 +
+42 + /_
+43 + _ Player reads and writes "chessgamedata.dat" out of System.getProperty("user.dir"),
+44 + _ which during a build is the project folder that holds the real save file. Point
+45 + _ user.dir at a fresh temporary folder for the duration of each test so the tests
+46 + _ get a clean slate and the real game data is left alone.
+47 + _/
+48 + @BeforeEach
+49 + public void redirectGameDataToTempFolder() {
+50 + originalUserDir = System.getProperty("user.dir");
+51 + System.setProperty("user.dir", gameDataDir.toAbsolutePath().toString());
+52 + }
+53 +
+54 + @AfterEach
+55 + public void restoreGameDataLocation() {
+56 + System.setProperty("user.dir", originalUserDir);
+57 + }
+58 +
+59 + //Builds a board of 64 empty cells so a test can set up an exact position
+60 + private static Cell[][] emptyBoard() {
+61 + Cell[][] board = new Cell[8][8];
+62 + for (int row = 0; row < 8; row++)
+63 + for (int col = 0; col < 8; col++)
+64 + board[row][col] = new Cell(row, col, null);
+65 + return board;
+66 + }
+67 +
+68 + private static void setPrivateField(Object target, String name, Object value) throws Exception {
+69 + Field field = target.getClass().getDeclaredField(name);
+70 + field.setAccessible(true);
+71 + field.set(target, value);
+72 + }
+73 +
+74 /**
+75 _ Rigorous Test :-)
+76 _/
+...
+78 public void shouldAnswerWithTrue() {
+79 assertTrue(true);
+80 }
+81 +
+82 + @Test
+83 + public void updatePlayerSavesThePlayerAndOverwritesTheExistingRecord() {
+84 + Player ada = new Player("Ada");
+85 + ada.updateGamesPlayed();
+86 + ada.updateGamesWon();
+87 + ada.Update_Player();
+88 +
+89 + assertTrue(Files.exists(gameDataDir.resolve("chessgamedata.dat")),
+90 + "saving a player should create the game data file");
+91 +
+92 + ArrayList<Player> afterFirstSave = Player.fetch_players();
+93 + assertEquals(1, afterFirstSave.size(), "one player was saved");
+94 + assertEquals("Ada", afterFirstSave.get(0).name());
+95 + assertEquals(1, afterFirstSave.get(0).gamesplayed().intValue());
+96 + assertEquals(1, afterFirstSave.get(0).gameswon().intValue());
+97 +
+98 + // Saving the same player again has to update the record in place rather
+99 + // than appending a second copy of them
+100 + ada.updateGamesPlayed();
+101 + ada.Update_Player();
+102 +
+103 + ArrayList<Player> afterSecondSave = Player.fetch_players();
+104 + assertEquals(1, afterSecondSave.size(), "re-saving a player should not create a duplicate record");
+105 + assertEquals("Ada", afterSecondSave.get(0).name());
+106 + assertEquals(2, afterSecondSave.get(0).gamesplayed().intValue(), "the updated stats should have been written");
+107 + assertEquals(1, afterSecondSave.get(0).gameswon().intValue());
+108 + }
+109 +
+110 + @Test
+111 + public void fetchPlayersLoadsEveryStoredPlayer() {
+112 + // Nothing has been saved yet, so there is no file to read
+113 + assertTrue(Player.fetch_players().isEmpty(), "with no data file there should be no players");
+114 +
+115 + Player ada = new Player("Ada");
+116 + ada.updateGamesPlayed();
+117 + ada.Update_Player();
+118 +
+119 + Player grace = new Player("Grace");
+120 + grace.updateGamesPlayed();
+121 + grace.updateGamesPlayed();
+122 + grace.updateGamesWon();
+123 + grace.Update_Player();
+124 +
+125 + Player alan = new Player("Alan");
+126 + alan.Update_Player();
+127 +
+128 + ArrayList<Player> loaded = Player.fetch_players();
+129 + assertEquals(3, loaded.size(), "every saved player should be loaded back");
+130 +
+131 + Map<String, Player> byName = new HashMap<String, Player>();
+132 + for (Player player : loaded)
+133 + byName.put(player.name(), player);
+134 + assertEquals(new HashSet<String>(Arrays.asList("Ada", "Grace", "Alan")), byName.keySet());
+135 +
+136 + assertEquals(1, byName.get("Ada").gamesplayed().intValue());
+137 + assertEquals(0, byName.get("Ada").gameswon().intValue());
+138 + assertEquals(2, byName.get("Grace").gamesplayed().intValue());
+139 + assertEquals(1, byName.get("Grace").gameswon().intValue());
+140 + assertEquals(0, byName.get("Alan").gamesplayed().intValue());
+141 + assertEquals(0, byName.get("Alan").gameswon().intValue());
+142 +
+143 + // Loading rebuilds the players from the file, so they are copies and not
+144 + // the very objects that were written out
+145 + assertNotSame(grace, byName.get("Grace"));
+146 + }
+147 +
+148 + @Test
+149 + public void kingIsInDangerOnlyWhenAnEnemyPieceCanActuallyReachIt() {
+150 + Cell[][] board = emptyBoard();
+151 + King whiteKing = new King("WK", "/White_King.png", 0, 4, 4);
+152 + board[4][4].setPiece(whiteKing);
+153 +
+154 + assertFalse(whiteKing.isindanger(board), "a lone king on an empty board is safe");
+155 +
+156 + // A black rook with a clear path along the rank puts the king in check
+157 + board[4][0].setPiece(new Rook("BR01", "/Black_Rook.png", 1));
+158 + assertTrue(whiteKing.isindanger(board), "an unobstructed enemy rook on the same rank is a threat");
+159 +
+160 + // Putting one of the king's own pieces in the way blocks that line
+161 + board[4][2].setPiece(new Pawn("WP01", "/White_Pawn.png", 0));
+162 + assertFalse(whiteKing.isindanger(board), "a friendly piece in the way blocks the rook");
+163 +
+164 + // A rook of the king's own colour is never a threat
+165 + board[4][0].removePiece();
+166 + board[4][2].removePiece();
+167 + board[4][0].setPiece(new Rook("WR01", "/White_Rook.png", 0));
+168 + assertFalse(whiteKing.isindanger(board), "a friendly rook is not a threat");
+169 +
+170 + // A knight attacks regardless of anything standing in between
+171 + board[4][0].removePiece();
+172 + board[3][2].setPiece(new Knight("BK01", "/Black_Knight.png", 1));
+173 + assertTrue(whiteKing.isindanger(board), "an enemy knight a knight's move away is a threat");
+174 + }
+175 +
+176 + @Test
+177 + @SuppressWarnings("unchecked")
+178 + public void filterdestinationDropsTheMovesThatWouldExposeTheKing() throws Exception {
+179 + Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(),
+180 + "Main is a JFrame, so this test needs a display to build one");
+181 +
+182 + /_
+183 + _ A pinned rook. The white rook on (4,2) is the only thing standing between
+184 + _ the black rook on (4,0) and the white king on (4,4):
+185 + _
+186 + _ column: 0 1 2 3 4
+187 + _ row 4: [BR01][ ][WR01][ ][ WK ]
+188 + _
+189 + _ So the rook may only move along that rank. Stepping off it exposes the king
+190 + _ and filterdestination has to throw those moves away.
+191 + _/
+192 + Cell[][] board = emptyBoard();
+193 + King whiteKing = new King("WK", "/White_King.png", 0, 4, 4);
+194 + King blackKing = new King("BK", "/Black_King.png", 1, 0, 0);
+195 + board[4][4].setPiece(whiteKing);
+196 + board[0][0].setPiece(blackKing);
+197 + board[4][2].setPiece(new Rook("WR01", "/White_Rook.png", 0));
+198 + board[4][0].setPiece(new Rook("BR01", "/Black_Rook.png", 1));
+199 +
+200 + // A controller holding these two kings, with white to move
+201 + BoardController controller = new BoardController(Mode.CLASSIC);
+202 + setPrivateField(controller, "wk", whiteKing);
+201 + BoardController controller = new BoardController(Mode.CLASSIC);
+202 + setPrivateField(controller, "wk", whiteKing);
+112 + "column " + col + " should hold the same kind of piece for both colours");
+113 +
+114 + String kind = white.getClass().getSimpleName();
+115 + layout.append(kind).append('-');
+116 + pieceCounts.merge(kind, 1, Integer::sum);
+117 + }
+118 +
+119 + // Whatever the order, the back rank is always exactly one king, one queen,
+120 + // two rooks, two knights and two bishops
+121 + assertEquals(1, pieceCounts.getOrDefault("King", 0).intValue(), "number of kings");
+122 + assertEquals(1, pieceCounts.getOrDefault("Queen", 0).intValue(), "number of queens");
+123 + assertEquals(2, pieceCounts.getOrDefault("Rook", 0).intValue(), "number of rooks");
+124 + assertEquals(2, pieceCounts.getOrDefault("Knight", 0).intValue(), "number of knights");
+125 + assertEquals(2, pieceCounts.getOrDefault("Bishop", 0).intValue(), "number of bishops");
+126 +
+127 + assertPawnsAreUntouched(board);
+128 + assertMiddleOfBoardIsEmpty(board);
+129 +
+130 + // The randomized king still has to know where it is
+131 + King whiteKing = controller.getKing(0);
+132 + King blackKing = controller.getKing(1);
+133 + assertEquals(7, whiteKing.getx(), "white king row");
+134 + assertEquals(0, blackKing.getx(), "black king row");
+135 + assertSame(whiteKing, board[whiteKing.getx()][whiteKing.gety()].getpiece(),
+136 + "white king should sit on its tracked square");
+137 + assertSame(blackKing, board[blackKing.getx()][blackKing.gety()].getpiece(),
+138 + "black king should sit on its tracked square");
+139 +
+140 + assertEquals(0, controller.getChance(), "white should have the first turn");
+141 +
+142 + layoutsSeen.add(layout.toString());
+143 + }
+144 +
+145 + // With 5040 possible arrangements, 30 identical boards in a row would mean
+146 + // the shuffle is not happening at all.
+147 + assertTrue(layoutsSeen.size() > 1,
+148 + "the back rank should be randomized, but every board was laid out the same: " + layoutsSeen);
+149 + }
+150 }
+
+● Now MainTest with the four remaining tests. The Player tests redirect user.dir to a temp directory so the real chessgamedata.dat is never touched:
+
+● Write(src\test\java\site\evilskeleton\chess\MainTest.java)
+⎿  Added 227 lines
+1 package site.evilskeleton.chess;
+2
+3 +import static org.junit.jupiter.api.Assertions.assertEquals;
+4 +import static org.junit.jupiter.api.Assertions.assertFalse;
+5 +import static org.junit.jupiter.api.Assertions.assertNotSame;
+6 import static org.junit.jupiter.api.Assertions.assertTrue;
+7
+8 +import java.awt.GraphicsEnvironment;
+9 +import java.lang.reflect.Constructor;
+10 +import java.lang.reflect.Field;
+11 +import java.lang.reflect.Method;
+12 +import java.nio.file.Files;
+13 +import java.nio.file.Path;
+14 +import java.util.ArrayList;
+15 +import java.util.Arrays;
+16 +import java.util.HashMap;
+17 +import java.util.HashSet;
+18 +import java.util.Map;
+19 +import java.util.Set;
+20 +
+21 +import org.junit.jupiter.api.AfterEach;
+22 +import org.junit.jupiter.api.Assumptions;
+23 +import org.junit.jupiter.api.BeforeEach;
+24 import org.junit.jupiter.api.Test;
+25 +import org.junit.jupiter.api.io.TempDir;
+26
+27 +import site.evilskeleton.pieces.King;
+28 +import site.evilskeleton.pieces.Knight;
+29 +import site.evilskeleton.pieces.Pawn;
+30 +import site.evilskeleton.pieces.Rook;
+31 +
+32 /**
+33 _ Unit test for simple App.
+34 _/
+35 public class MainTest {
+36
+37 + @TempDir
+38 + Path gameDataDir;
+39 +
+40 + private String originalUserDir;
+41 +
+42 + /_
+43 + _ Player reads and writes "chessgamedata.dat" out of System.getProperty("user.dir"),
+44 + _ which during a build is the project folder that holds the real save file. Point
+45 + _ user.dir at a fresh temporary folder for the duration of each test so the tests
+46 + _ get a clean slate and the real game data is left alone.
+47 + _/
+48 + @BeforeEach
+49 + public void redirectGameDataToTempFolder() {
+50 + originalUserDir = System.getProperty("user.dir");
+51 + System.setProperty("user.dir", gameDataDir.toAbsolutePath().toString());
+52 + }
+53 +
+54 + @AfterEach
+55 + public void restoreGameDataLocation() {
+56 + System.setProperty("user.dir", originalUserDir);
+57 + }
+58 +
+59 + //Builds a board of 64 empty cells so a test can set up an exact position
+60 + private static Cell[][] emptyBoard() {
+61 + Cell[][] board = new Cell[8][8];
+62 + for (int row = 0; row < 8; row++)
+63 + for (int col = 0; col < 8; col++)
+64 + board[row][col] = new Cell(row, col, null);
+65 + return board;
+66 + }
+67 +
+68 + private static void setPrivateField(Object target, String name, Object value) throws Exception {
+69 + Field field = target.getClass().getDeclaredField(name);
+70 + field.setAccessible(true);
+71 + field.set(target, value);
+72 + }
+73 +
+74 /**
+75 _ Rigorous Test :-)
+76 _/
+...
+78 public void shouldAnswerWithTrue() {
+79 assertTrue(true);
+80 }
+81 +
+82 + @Test
+83 + public void updatePlayerSavesThePlayerAndOverwritesTheExistingRecord() {
+84 + Player ada = new Player("Ada");
+85 + ada.updateGamesPlayed();
+86 + ada.updateGamesWon();
+87 + ada.Update_Player();
+88 +
+89 + assertTrue(Files.exists(gameDataDir.resolve("chessgamedata.dat")),
+90 + "saving a player should create the game data file");
+91 +
+92 + ArrayList<Player> afterFirstSave = Player.fetch_players();
+93 + assertEquals(1, afterFirstSave.size(), "one player was saved");
+94 + assertEquals("Ada", afterFirstSave.get(0).name());
+95 + assertEquals(1, afterFirstSave.get(0).gamesplayed().intValue());
+96 + assertEquals(1, afterFirstSave.get(0).gameswon().intValue());
+97 +
+98 + // Saving the same player again has to update the record in place rather
+99 + // than appending a second copy of them
+100 + ada.updateGamesPlayed();
+101 + ada.Update_Player();
+102 +
+103 + ArrayList<Player> afterSecondSave = Player.fetch_players();
+104 + assertEquals(1, afterSecondSave.size(), "re-saving a player should not create a duplicate record");
+105 + assertEquals("Ada", afterSecondSave.get(0).name());
+106 + assertEquals(2, afterSecondSave.get(0).gamesplayed().intValue(), "the updated stats should have been written");
+107 + assertEquals(1, afterSecondSave.get(0).gameswon().intValue());
+108 + }
+109 +
+110 + @Test
+111 + public void fetchPlayersLoadsEveryStoredPlayer() {
+112 + // Nothing has been saved yet, so there is no file to read
+113 + assertTrue(Player.fetch_players().isEmpty(), "with no data file there should be no players");
+114 +
+115 + Player ada = new Player("Ada");
+116 + ada.updateGamesPlayed();
+117 + ada.Update_Player();
+118 +
+119 + Player grace = new Player("Grace");
+120 + grace.updateGamesPlayed();
+121 + grace.updateGamesPlayed();
+122 + grace.updateGamesWon();
+123 + grace.Update_Player();
+124 +
+125 + Player alan = new Player("Alan");
+126 + alan.Update_Player();
+127 +
+128 + ArrayList<Player> loaded = Player.fetch_players();
+129 + assertEquals(3, loaded.size(), "every saved player should be loaded back");
+130 +
+131 + Map<String, Player> byName = new HashMap<String, Player>();
+132 + for (Player player : loaded)
+133 + byName.put(player.name(), player);
+134 + assertEquals(new HashSet<String>(Arrays.asList("Ada", "Grace", "Alan")), byName.keySet());
+135 +
+136 + assertEquals(1, byName.get("Ada").gamesplayed().intValue());
+137 + assertEquals(0, byName.get("Ada").gameswon().intValue());
+138 + assertEquals(2, byName.get("Grace").gamesplayed().intValue());
+139 + assertEquals(1, byName.get("Grace").gameswon().intValue());
+140 + assertEquals(0, byName.get("Alan").gamesplayed().intValue());
+141 + assertEquals(0, byName.get("Alan").gameswon().intValue());
+142 +
+143 + // Loading rebuilds the players from the file, so they are copies and not
+144 + // the very objects that were written out
+145 + assertNotSame(grace, byName.get("Grace"));
+146 + }
+147 +
+148 + @Test
+149 + public void kingIsInDangerOnlyWhenAnEnemyPieceCanActuallyReachIt() {
+150 + Cell[][] board = emptyBoard();
+151 + King whiteKing = new King("WK", "/White_King.png", 0, 4, 4);
+152 + board[4][4].setPiece(whiteKing);
+153 +
+154 + assertFalse(whiteKing.isindanger(board), "a lone king on an empty board is safe");
+155 +
+156 + // A black rook with a clear path along the rank puts the king in check
+157 + board[4][0].setPiece(new Rook("BR01", "/Black_Rook.png", 1));
+158 + assertTrue(whiteKing.isindanger(board), "an unobstructed enemy rook on the same rank is a threat");
+159 +
+160 + // Putting one of the king's own pieces in the way blocks that line
+161 + board[4][2].setPiece(new Pawn("WP01", "/White_Pawn.png", 0));
+162 + assertFalse(whiteKing.isindanger(board), "a friendly piece in the way blocks the rook");
+163 +
+164 + // A rook of the king's own colour is never a threat
+165 + board[4][0].removePiece();
+166 + board[4][2].removePiece();
+167 + board[4][0].setPiece(new Rook("WR01", "/White_Rook.png", 0));
+168 + assertFalse(whiteKing.isindanger(board), "a friendly rook is not a threat");
+169 +
+170 + // A knight attacks regardless of anything standing in between
+171 + board[4][0].removePiece();
+172 + board[3][2].setPiece(new Knight("BK01", "/Black_Knight.png", 1));
+173 + assertTrue(whiteKing.isindanger(board), "an enemy knight a knight's move away is a threat");
+174 + }
+175 +
+176 + @Test
+177 + @SuppressWarnings("unchecked")
+178 + public void filterdestinationDropsTheMovesThatWouldExposeTheKing() throws Exception {
+179 + Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(),
+180 + "Main is a JFrame, so this test needs a display to build one");
+181 +
+182 + /_
+183 + _ A pinned rook. The white rook on (4,2) is the only thing standing between
+184 + _ the black rook on (4,0) and the white king on (4,4):
+185 + _
+186 + _ column: 0 1 2 3 4
+187 + _ row 4: [BR01][ ][WR01][ ][ WK ]
+188 + _
+189 + _ So the rook may only move along that rank. Stepping off it exposes the king
+190 + _ and filterdestination has to throw those moves away.
+191 + _/
+192 + Cell[][] board = emptyBoard();
+193 + King whiteKing = new King("WK", "/White_King.png", 0, 4, 4);
+194 + King blackKing = new King("BK", "/Black_King.png", 1, 0, 0);
+195 + board[4][4].setPiece(whiteKing);
+196 + board[0][0].setPiece(blackKing);
+197 + board[4][2].setPiece(new Rook("WR01", "/White_Rook.png", 0));
+198 + board[4][0].setPiece(new Rook("BR01", "/Black_Rook.png", 1));
+199 +
+200 + // A controller holding these two kings, with white to move
+201 + BoardController controller = new BoardController(Mode.CLASSIC);
+202 + setPrivateField(controller, "wk", whiteKing);
+203 + setPrivateField(controller, "bk", blackKing);
+204 + assertEquals(0, controller.getChance(), "white should be the one to move");
+205 +
+206 + Constructor<Main> constructor = Main.class.getDeclaredConstructor();
+207 + constructor.setAccessible(true);
+208 + Main main = constructor.newInstance();
+209 + try {
+210 + setPrivateField(main, "boardState", board);
+211 + setPrivateField(main, "boardController", controller);
+212 +
+213 + Cell from = board[4][2];
+214 + ArrayList<Cell> candidates = new ArrayList<Cell>(Arrays.asList(
+215 + board[4][1], // still on the rank and still blocking -> legal
+216 + board[4][0], // captures the attacking rook -> legal
+217 + board[3][2], // steps off the rank, exposing the king -> illegal
+218 + board[5][2])); // steps off the rank, exposing the king -> illegal
+219 +
+220 + Method filterdestination =
+221 + Main.class.getDeclaredMethod("filterdestination", ArrayList.class, Cell.class);
+222 + filterdestination.setAccessible(true);
+223 + ArrayList<Cell> legal = (ArrayList<Cell>) filterdestination.invoke(main, candidates, from);
+224 +
+225 + Set<Cell> legalCells = new HashSet<Cell>(legal);
+226 + assertEquals(2, legal.size(), "only the two moves along the rank keep the king safe");
+227 + assertTrue(legalCells.contains(board[4][1]), "sliding along the rank should stay legal");
+228 + assertTrue(legalCells.contains(board[4][0]), "capturing the attacker should stay legal");
+229 + assertFalse(legalCells.contains(board[3][2]), "moving off the rank exposes the king");
+230 + assertFalse(legalCells.contains(board[5][2]), "moving off the rank exposes the king");
+231 +
+232 + // filterdestination must not disturb the real board it was asked about
+233 + assertEquals(4, candidates.size(), "the candidate list should not be modified");
+234 + assertSameRookStillOnItsSquare(board);
+235 + } finally {
+236 + main.dispose();
+237 + }
+238 + }
+239 +
+240 + private static void assertSameRookStillOnItsSquare(Cell[][] board) {
+241 + assertTrue(board[4][2].getpiece() instanceof Rook, "the rook should still be on its original square");
+242 + assertEquals(0, board[4][2].getpiece().getcolor(), "and it should still be the white rook");
+243 + assertTrue(board[4][0].getpiece() instanceof Rook, "the attacking rook should still be there");
+244 + assertEquals(1, board[4][0].getpiece().getcolor(), "and it should still be the black rook");
+245 + }
+246 }
+
+● Bash(cd "C:\Users\nwillett\Build\PRO250_ChessOOP\chess-oop" && mvn -o test 2>&1 | tail -n 60)
+⎿  [INFO] Scanning for projects...
+[INFO]
+[INFO] --------------------< site.evilskeleton:chess-oop >---------------------
+… +38 lines (ctrl+o to expand)
+⎿  (timeout 5m)
+
+● All 7 pass with 0 skipped — so the reflection-based filterdestination test genuinely ran. Now let me confirm the real save file is untouched and no stray files leaked into the
+project:
+
+● PowerShell(Get-FileHash "C:\Users\nwillett\Build\PRO250_ChessOOP\chess-oop\chessgamedata.dat" -Algorithm SHA256 | Select-Object -ExpandProperty Hash; "--- stray data files…)
+⎿  129DA6EE3C4948837E3A506AF74A94DE3F75641472DCDD00CE054DC16E11BEC3
+--- stray data files in project root? ---
+chessgamedata.dat
+
+● Hash is identical and no tempfile.dat leaked — the real save data is intact.
+
+Now let me verify these tests actually catch bugs rather than passing vacuously. I'll temporarily break King.isindanger and confirm the relevant tests fail:
+
+● Update(src\main\java\site\evilskeleton\pieces\King.java)
+⎿  Added 1 line, removed 1 line
+55 //It checks whether there is any piece of opposite color that can attack king for a given board state
+56 public boolean isindanger(Cell state[][])
+57 {
+58 -
+58 + if(true) return false; //TEMPORARY MUTATION - REVERT
+59 //Checking for attack from left,right,up and down
+60 for(int i=x+1;i<8;i++)
+61 {
+
+● Bash(cd "C:\Users\nwillett\Build\PRO250_ChessOOP\chess-oop" && mvn -o test 2>&1 | grep -E "Tests run|ERROR.\*Test|MainTest|BoardControllerTest|expected|BUILD" | head…)
+⎿  [INFO] Running site.evilskeleton.chess.BoardControllerTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.229 s -- in site.evilskeleton.chess.BoardControllerTest
+[INFO] Running site.evilskeleton.chess.MainTest
+… +11 lines (ctrl+o to expand)
+⎿  (timeout 5m)
+
+● Both caught it — and critically, filterdestination returned 4 instead of 2, proving the reflection is invoking the real filtering logic, not passing vacuously. Reverting and now
+testing the Chess960 randomization:
+
+● Bash(cd "C:\Users\nwillett\Build\PRO250_ChessOOP\chess-oop" && git checkout -- src/main/java/site/evilskeleton/pieces/King.java && git diff --stat -- src/main/java/s…)
+⎿  King.java reverted clean
+
+● King.java is clean again. Now the Chess960 randomization test — I'll temporarily disable the shuffle:
+
+● Update(src\main\java\site\evilskeleton\chess\BoardController.java)
+⎿  Added 1 line, removed 1 line
+139 }
+140
+141 List<Character> backRank = new ArrayList<Character>(Arrays.asList('R', 'R', 'N', 'N', 'B', 'B', 'Q', 'K'));
+142 - Collections.shuffle(backRank);
+142 + //Collections.shuffle(backRank); //TEMPORARY MUTATION - REVERT
+143
+144 boardState = new Cell[8][8];
+145 int rookCount = 0, knightCount = 0, bishopCount = 0;
+
+● Bash(cd "C:\Users\nwillett\Build\PRO250_ChessOOP\chess-oop" && mvn -o test 2>&1 | grep -E "Tests run:|AssertionFailedError|BUILD" | head -n 20)
+⎿  [ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.234 s <<< FAILURE! -- in site.evilskeleton.chess.BoardControllerTest
+org.opentest4j.AssertionFailedError: the back rank should be randomized, but every board was laid out the same: [Rook-Rook-Knight-Knight-Bishop-Bishop-Queen-King-] ==> e
+xpected: <true> but was: <false>
+… +3 lines (ctrl+o to expand)
+⎿  (timeout 5m)
+
+● Caught it with a clear diagnostic. Reverting:
+
+● Update(src\main\java\site\evilskeleton\chess\BoardController.java)
+⎿  Added 1 line, removed 1 line
+139 }
+140
+141 List<Character> backRank = new ArrayList<Character>(Arrays.asList('R', 'R', 'N', 'N', 'B', 'B', 'Q', 'K'));
+142 - //Collections.shuffle(backRank); //TEMPORARY MUTATION - REVERT
+142 + Collections.shuffle(backRank);
+143
+144 boardState = new Cell[8][8];
+145 int rookCount = 0, knightCount = 0, bishopCount = 0;
+
+● Final verification — clean build, full suite, and confirm production code is back to exactly its pre-mutation state:
+
+● Bash(cd "C:\Users\nwillett\Build\PRO250_ChessOOP\chess-oop" && mvn -o clean test 2>&1 | tail -n 22)
+⎿  [INFO]
+[INFO] --- surefire:3.3.0:test (default-test) @ chess-oop ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+… +19 lines (ctrl+o to expand)
+⎿  (timeout 5m)
+
+● Bash(cd "C:\Users\nwillett\Build\PRO250_ChessOOP\chess-oop" && echo "=== source files changed vs HEAD ===" && git status --short -- src/ && echo "=== King.java clean…)
+⎿  === source files changed vs HEAD ===
+M src/test/java/site/evilskeleton/chess/MainTest.java
+?? src/test/java/site/evilskeleton/chess/BoardControllerTest.java
+… +2 lines (ctrl+o to expand)
+
+● Only test files changed — meaning the earlier refactor was committed and both mutations are fully reverted. Let me confirm:
+
+● Bash(cd "C:\Users\nwillett\Build\PRO250_ChessOOP\chess-oop" && git log --oneline -3 && echo "=== main source clean vs HEAD? ===" && git diff --quiet -- src/main/ &&…)
+⎿  9808d43 Merge pull request #3 from nwillett-neumont/add_controller_for_board_state
+cfce0fe Used claude to refactor main and the board controller so that they work as intended. I updated the prompt_log.md to contain the prompt and output.
+c975e9f Used claude code to implment task 6. Updated prompt log to contain the prompt used and Claude's output.
+… +2 lines (ctrl+o to expand)
+
+● PowerShell(Get-FileHash "C:\Users\nwillett\Build\PRO250_ChessOOP\chess-oop\chessgamedata.dat" -Algorithm SHA256 | Select-Object -ExpandProperty Hash)
+⎿  129DA6EE3C4948837E3A506AF74A94DE3F75641472DCDD00CE054DC16E11BEC3
+
+● All six tests are added and passing. No production code was modified — git diff against HEAD confirms src/main/ is byte-identical.
+
+Tests added
+
+BoardControllerTest.java (new file)
+
+┌─────────────────────────────────────────────────────────┬───────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Test │ What it checks │
+├─────────────────────────────────────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ │ Every square exists and knows its own coords; exact piece type per column on both back ranks (R,N,B,K,Q,B,N,R); │
+│ classicModeBuildsTheStandardStartingPosition │ pawns on rows 1/6; rows 2–5 empty; colors correct; kings at (7,3)/(0,3) and getKing() returns the same object │
+│ │ that's actually on that square; White moves first │
+├─────────────────────────────────────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ │ Builds 30 boards and asserts on each: back rank is exactly 1 King, 1 Queen, 2 R/N/B; pawns untouched; middle │
+│ chess960ModeRandomizesTheBackRankButLeavesThePawnsAlone │ empty; both colors mirror; king's tracked x,y matches its real square. Then asserts more than one distinct layout │
+│ │ appeared across the 30 │
+└─────────────────────────────────────────────────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+MainTest.java (existing shouldAnswerWithTrue kept)
+
+┌──────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Test │ What it checks │
+├──────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ updatePlayerSavesThePlayerAndOverwritesTheExistingRecord │ Update_Player() creates the data file with correct stats, then re-saving the same player updates in place rather │
+│ │ than appending a duplicate │
+├──────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ fetchPlayersLoadsEveryStoredPlayer │ Empty list when no file exists; all three saved players load back with correct name/played/won; loaded objects │
+│ │ are detached copies │
+├──────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ kingIsInDangerOnlyWhenAnEnemyPieceCanActuallyReachIt │ Lone king safe → enemy rook on the rank is a threat → friendly blocker cancels it → friendly rook is not a │
+│ │ threat → enemy knight threatens through the blocker │
+├──────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ filterdestinationDropsTheMovesThatWouldExposeTheKing │ A pinned-rook position: sliding along the rank and capturing the attacker survive; both moves off the rank are │
+│ │ filtered out │
+└──────────────────────────────────────────────────────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+Two things worth knowing
+
+I protected your save file. Player hardcodes its path to System.getProperty("user.dir") + "chessgamedata.dat" — and during mvn test that resolves to the project folder holding
+your real 257-byte save file. A naive save/load test would have overwritten your player records. The tests redirect user.dir to a JUnit @TempDir in @BeforeEach and restore it in
+@AfterEach. Verified by SHA-256 before and after: 129DA6EE… unchanged, and no tempfile.dat leaked into the project.
+
+filterdestination is tested via reflection. Since it stays private in Main (and Main is a JFrame whose constructor is private), the test constructs Main reflectively, injects a
+hand-built board and a BoardController holding the two kings, then invokes the private method. It's guarded by assumeFalse(GraphicsEnvironment.isHeadless()) so it degrades to a
+skip on a headless CI rather than erroring — it ran for real here (0 skipped). Reflection into privates is inherently more brittle than a public seam, so if you ever want it
+more robust, moving that method to BoardController would be the way; I've left it alone per your instruction.
+
+I verified the tests actually catch bugs
+
+Passing tests prove little on their own, so I mutated the production code and confirmed failures, then reverted:
+
+- Broke King.isindanger to always return false → kingIsInDanger… failed, and filterdestination… failed with expected: <2> but was: <4>. That second number matters: it proves the
+  reflection is invoking the real filtering logic rather than passing vacuously.
+- Commented out Collections.shuffle → the Chess960 test failed with every board was laid out the same: [Rook-Rook-Knight-Knight-Bishop-Bishop-Queen-King-].
+
+Both reverts confirmed clean against HEAD. Final run: 7 tests, 0 failures, 0 skipped.
